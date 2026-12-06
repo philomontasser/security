@@ -234,5 +234,5 @@ TESTS = [
     ("T-11", "Replay", "Cross-student and cross-course objects", "IDOR replay", "403 on every foreign object", "None required", "Passed", "DAST-06"),
     ("T-12", "DAST", "Upload endpoint", "Executable and fake-PDF upload", "Rejected before storage", "None required", "Passed", "DAST-07"),
     ("T-13", "DAST", "Public ingress", "External port scan 80/443/8443/5432/8000", "8443, 5432 and 8000 closed; only 80/443 open", "None required", "Passed", "DAST-09"),
-    ("T-14", "DAST", "Full site (baseline)", "OWASP ZAP baseline", "Not completed: registry image unavailable", "Scripted checks compensate; ZAP run is a phase-1 action", "Not completed", "DAST-10"),
+    ("T-14", "DAST", "Full site (baseline)", "OWASP ZAP baseline: 0 fail, 7 warn, 61 pass", "Passed with reviewed warnings", "Add Permissions-Policy and nonce-based styles", "Passed", "DAST-10"),
 ]

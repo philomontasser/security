@@ -23,6 +23,9 @@ cover and in the README.
 
 ## Known limitation to state if asked
 
-The OWASP ZAP baseline is recorded as **not completed** (the container image was
-unavailable), and the report says so explicitly. The scripted DAST checks,
-Bandit, pip-audit, the 32-test suite and the external port scan were completed.
+The OWASP ZAP baseline was completed unauthenticated: 0 failures, 7 warnings
+and 61 passes. The warnings (Permissions-Policy missing, CSP `unsafe-inline`
+for styles, cache-control notices and informational detections) are analysed in
+the report and are not exploitable on their own. An authenticated ZAP scan and a
+load test remain phase-1 actions. Bandit, pip-audit, the 32-test suite, the
+scripted DAST checks and the external port scan were all completed.

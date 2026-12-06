@@ -245,6 +245,7 @@ rows = [
     ("Bandit", "static analysis, 16 modules", "0 findings"),
     ("pip-audit", "pinned dependencies", "0 known CVEs"),
     ("Dynamic checks", "headers, TLS, CSRF, throttling, IDOR replay", "passed"),
+    ("OWASP ZAP", "unauthenticated baseline, 8 URLs", "0 fail / 7 warn"),
     ("External scan", "80/443/8443/5432/8000 from the internet", "only 80/443 open"),
 ]
 shape = s.shapes.add_table(len(rows) + 1, 3, Inches(0.7), Inches(1.7), Inches(8.2), Inches(4.5))
@@ -263,8 +264,8 @@ for r, (a, b, c) in enumerate(rows, 1):
             p.font.size = Pt(10.5); p.font.name = "Segoe UI"; p.font.color.rgb = GREEN if col == 2 else NAVY
             p.font.bold = col == 0
 text(s, Inches(9.3), Inches(1.8), Inches(3.4), Inches(4.2),
-     "ZAP baseline was attempted but the image pull was unavailable. It is recorded as not completed — not as a pass.",
-     12, False, RED)
+     "ZAP baseline: 0 failures, 7 warnings, 61 passes. Warnings were reviewed — Permissions-Policy and nonce-based styles are fixes, not exploits.",
+     12, False, GREY)
 notes(s, "This is the credibility slide. If asked what you did not test, list: authenticated ZAP, load test, restore under time pressure, Linux VM path.")
 
 # ------------------------------------------------------------------ 10 review

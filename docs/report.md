@@ -412,10 +412,22 @@ Testing combined four approaches so that no single tool's blind spot became the 
 
 1. **Static analysis (SAST).** Bandit 1.9 over `app/recall` with the default rule set, plus a manual review of every authorisation helper, route decorator, SQL call, file path and cryptographic operation. Dependency analysis with pip-audit against the pinned requirements.
 2. **Automated functional and schema tests.** 32 pytest cases covering authentication, MFA, CSRF, RBAC, upload rejection, grade workflows, resubmission rules and audit immutability; a PostgreSQL acceptance suite that asserts privileges and constraints directly.
-3. **Dynamic testing (DAST).** Scripted HTTP tests against the live TLS endpoint for headers, protocol negotiation, cookie attributes, CSRF rejection, login throttling, IDOR replay, upload rejection and redirect behaviour. An external port scan from outside the network confirmed the ingress rules.
+3. **Dynamic testing (DAST).** An OWASP ZAP 2.16 baseline scan against the live TLS endpoint, plus scripted HTTP tests for headers, protocol negotiation, cookie attributes, CSRF rejection, login throttling, IDOR replay, upload rejection and redirect behaviour. An external port scan from outside the network confirmed the ingress rules.
 4. **Deployment verification.** Container health, network exposure, firewall rules, Tailscale status, scheduled-task execution and an end-to-end login → MFA → dashboard walkthrough.
 
-OWASP ZAP's baseline scan was attempted against the live endpoint. The official GHCR image was denied to the anonymous pull and the Docker Hub mirror was still downloading at the time of writing; the scan is therefore recorded as **not completed**, not as passed. The scripted tests cover the same baseline checks (headers, cookies, TLS, CSRF, information disclosure) and are reproducible; a full ZAP run remains a phase-1 action. This distinction matters: claiming a ZAP pass that did not happen would undermine the credibility of every other result.
+The ZAP baseline completed in automation-framework mode against `https://host.docker.internal:8443`, spidering eight URLs with certificate validation disabled only for the scan container (the endpoint uses a self-signed certificate, R-15). The result was **0 failures, 7 warnings and 61 passes**. No SQL injection, XSS, path traversal, cookie-flag, header-injection or information-disclosure rule raised a failure. The seven warnings were reviewed individually rather than treated as noise:
+
+| ZAP rule | Count | Assessment |
+|---|---|---|
+| Non-Storable Content (10049) | 7 | Expected: `Cache-Control: no-store` is deliberate on authenticated pages |
+| Re-examine Cache-control Directives (10015) | 2 | Same root cause; the directive is intentional, not missing |
+| CSP: `style-src 'unsafe-inline'` (10055) | 5 | A real weakness: inline style is permitted. Script is still restricted to `'self'`; moving to nonce-based styles is a phase-1 hardening item |
+| Permissions-Policy header not set (10063) | 5 | Low: no sensitive browser features are used, but the header should be added |
+| Cross-Origin-Embedder-Policy missing (90004) | 8 | Low: no cross-origin isolation is required for this app; adding COEP risks breaking images |
+| Authentication Request Identified (10111) | 1 | Informational: ZAP detected the login form |
+| Session Management Response Identified (10112) | 5 | Informational: ZAP detected the session cookie |
+
+The scan was **unauthenticated**, so it exercises the login surface and static assets but not the post-authentication pages; the authenticated coverage comes from the 32-test suite and the IDOR replay tests. This is stated as a limitation rather than presented as a full penetration test.
 
 ### 5.2 Results
 
@@ -434,9 +446,9 @@ OWASP ZAP's baseline scan was attempted against the live endpoint. The official 
 | T-11 | Replay | Cross-student and cross-course objects | IDOR replay | 403 on every foreign object | None required | Passed |
 | T-12 | DAST | Upload endpoint | Executable and fake-PDF upload | Rejected before storage | None required | Passed |
 | T-13 | DAST | Public ingress | External port scan 80/443/8443/5432/8000 | 8443, 5432 and 8000 closed; only 80/443 open | None required | Passed |
-| T-14 | DAST | Full site (baseline) | OWASP ZAP baseline | Not completed: registry image unavailable | Scripted checks compensate; ZAP run is a phase-1 action | Not completed |
+| T-14 | DAST | Full site (baseline) | OWASP ZAP baseline: 0 fail, 7 warn, 61 pass | Passed with reviewed warnings | Add Permissions-Policy and nonce-based styles | Passed |
 
-The automated suite result was `32 passed in 17.75s` against a freshly created `lms_test` database on the same PostgreSQL image, not against the production database. The schema suite reported all assertions passed, including that `lms_app` is denied `UPDATE` on `audit_logs`, `DELETE` on academic tables and writes to the role catalogue. Bandit reported 0 High, 0 Medium and 0 Low issues across 16 modules. pip-audit reported no known vulnerabilities in the pinned dependency set at the time of testing.
+The automated suite result was `32 passed in 17.75s` against a freshly created `lms_test` database on the same PostgreSQL image, not against the production database. The schema suite reported all assertions passed, including that `lms_app` is denied `UPDATE` on `audit_logs`, `DELETE` on academic tables and writes to the role catalogue. Bandit reported 0 High, 0 Medium and 0 Low issues across 16 modules. pip-audit reported no known vulnerabilities in the pinned dependency set at the time of testing. The ZAP baseline reported 0 failures and 7 warnings; the warnings are analysed in Section 5.1 and none is exploitable on its own.
 
 Live checks produced the following evidence (full logs in Appendix C and `docs/evidence/`):
 
@@ -479,7 +491,7 @@ The residual risk statement for the prototype is: *the confidentiality and integ
 
 ### 5.5 Limitations of the testing
 
-The suite is broad but not exhaustive. There was no authenticated ZAP scan, no Burp Suite manual penetration test, no fuzzing of the upload parser, no load test at 500 concurrent sessions, and no test of the restore procedure under time pressure. The rate limiter was tested with a small burst, not a distributed botnet. The Tailscale client on Windows required the tray application to remain running; headless `tailscale up` alone left the node in `NoState`, which is an operational fragility rather than a security control and is documented in the runbook. Finally, the deployment was tested on one Windows 11 build with Docker Desktop; the Linux VM path in the README is documented but was not exercised in this environment.
+The suite is broad but not exhaustive. The ZAP scan was an unauthenticated baseline, not a full authenticated scan; there was no Burp Suite manual penetration test, no fuzzing of the upload parser, no load test at 500 concurrent sessions, and no test of the restore procedure under time pressure. The rate limiter was tested with a small burst, not a distributed botnet. The Tailscale client on Windows required the tray application to remain running; headless `tailscale up` alone left the node in `NoState`, which is an operational fragility rather than a security control and is documented in the runbook. Finally, the deployment was tested on one Windows 11 build with Docker Desktop; the Linux VM path in the README is documented but was not exercised in this environment.
 
 \newpage
 
@@ -642,7 +654,7 @@ Status reflects what is deployed and tested in this repository, not the target s
 | DAST-07 | Upload rejection | `app/tests/test_workflows.py` |
 | DAST-08 | SQL injection resistance | ORM review + pytest |
 | DAST-09 | External port scan | `runtime.txt`, portchecker result |
-| DAST-10 | OWASP ZAP baseline | Not completed; see Section 5.1 |
+| DAST-10 | OWASP ZAP baseline: 0 fail, 7 warn, 61 pass | `docs/evidence/zap-baseline.txt` |
 
 Reproduction commands:
 
@@ -653,6 +665,11 @@ docker compose run --rm app pytest -q
 # static and dependency analysis
 python -m bandit -r app/recall
 python -m pip_audit -r app/requirements.txt
+
+# OWASP ZAP baseline (scan container trusts the self-signed endpoint)
+docker run --rm --add-host=host.docker.internal:host-gateway zaproxy/zap-stable \
+  zap-baseline.py -t https://host.docker.internal:8443 -I \
+  -z "-config connection.ssl.enableCertificateValidation=false"
 
 # live checks
 curl -k -I https://recall.tail.philo.build:8443/login
