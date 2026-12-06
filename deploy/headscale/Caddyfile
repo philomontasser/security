@@ -1,0 +1,7 @@
+{
+	email admin@philo.build
+}
+
+headscale.philo.build {
+	reverse_proxy headscale:8080
+}

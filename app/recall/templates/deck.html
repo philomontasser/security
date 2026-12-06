@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ deck.name }} · Recall{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('courses.detail', course_id=deck.course_id) }}">Back to course</a></p>
+<h1>{{ deck.name }}</h1>
+{% if deck.description %}<p>{{ deck.description }}</p>{% endif %}
+<p class="muted">{{ cards | length }} cards · {{ due }} due now</p>
+
+<div class="actions">
+  <a class="button" href="{{ url_for('flashcards.review', deck_id=deck.deck_id) }}">Start review</a>
+  {% if kind == 'staff' %}
+  <form method="post" action="{{ url_for('flashcards.delete_deck', deck_id=deck.deck_id) }}"
+        data-confirm="Remove this deck? Cards are retained.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="danger" type="submit">Remove deck</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if kind == 'staff' %}
+<section class="panel">
+  <h2>Add a card</h2>
+  <form method="post" action="{{ url_for('flashcards.add_card', deck_id=deck.deck_id) }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Prompt <textarea name="prompt" rows="2" maxlength="5000" required></textarea></label>
+    <label>Answer <textarea name="answer" rows="2" maxlength="5000" required></textarea></label>
+    <button type="submit">Add card</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>Cards</h2>
+  {% if cards %}
+  <ol class="cards">
+    {% for card in cards %}
+    <li>
+      <p class="prompt">{{ card.prompt }}</p>
+      <details><summary>Show answer</summary><p>{{ card.answer }}</p></details>
+      {% if kind == 'staff' %}
+      <form class="inline" method="post" action="{{ url_for('flashcards.delete_card', card_id=card.flashcard_id) }}"
+            data-confirm="Remove this card?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="linklike danger" type="submit">Remove</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+    <p class="muted">No cards in this deck yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

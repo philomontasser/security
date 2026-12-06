@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LMS schema — visual explorer</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --panel: #161b23;
+    --panel-2: #1b2130;
+    --line: #262d3a;
+    --text: #e6e9ef;
+    --muted: #93a0b3;
+    --accent: #6ea8fe;
+    --pk: #f0b429;
+    --fk: #6ea8fe;
+    --uq: #4ade80;
+    --warn: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 20% -10%, #172033 0%, var(--bg) 60%);
+    color: var(--text);
+    font: 14px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  header {
+    padding: 28px 28px 8px;
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: .2px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  .sub code { color: var(--accent); background: #10151d; padding: 1px 6px; border-radius: 5px; }
+  .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  input[type=search] {
+    flex: 1 1 280px; max-width: 420px;
+    background: var(--panel); border: 1px solid var(--line); color: var(--text);
+    padding: 9px 12px; border-radius: 9px; outline: none; font-size: 14px;
+  }
+  input[type=search]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #6ea8fe22; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+    padding: 4px 9px; border-radius: 999px; font-size: 12px; cursor: pointer;
+  }
+  .chip:hover { color: var(--text); border-color: #3a4456; }
+  .chip.active { color: #0b0e13; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+
+  main { max-width: 1500px; margin: 0 auto; padding: 0 28px 60px; }
+  section { margin-top: 26px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 10px; }
+
+  /* ERD */
+  .erd-wrap {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px; overflow: auto; max-height: 72vh; position: relative;
+  }
+  #erd svg { max-width: none !important; width: 100%; height: auto; }
+  .zoom {
+    position: absolute; right: 14px; top: 14px; display: flex; gap: 6px; z-index: 3;
+  }
+  .zoom button {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line);
+    background: #0e131b; color: var(--text); cursor: pointer; font-size: 16px; line-height: 1;
+  }
+  .zoom button:hover { border-color: var(--accent); }
+  .erd-note { color: var(--muted); font-size: 12px; margin: 8px 2px 0; }
+  .erd-fallback { color: var(--warn); font-size: 13px; display: none; }
+
+  /* Cards */
+  .grid {
+    display: grid; gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    overflow: hidden; transition: border-color .18s, transform .18s, box-shadow .18s;
+  }
+  .card:hover { border-color: #38445a; }
+  .card.flash { border-color: var(--accent); box-shadow: 0 0 0 3px #6ea8fe33; }
+  .card-head { padding: 12px 14px 10px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+  .card-head h3 { margin: 0; font-size: 15px; font-family: "Cascadia Code", Consolas, monospace; }
+  .card-head p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
+  .cols { padding: 6px 0; }
+  .col {
+    display: grid; grid-template-columns: minmax(120px, 1.1fr) minmax(90px, .8fr) auto;
+    align-items: center; gap: 8px; padding: 4px 14px; font-size: 12.5px;
+  }
+  .col:nth-child(odd) { background: #ffffff04; }
+  .cn { font-family: "Cascadia Code", Consolas, monospace; color: #dbe4f0; }
+  .ct { font-family: "Cascadia Code", Consolas, monospace; color: var(--muted); font-size: 11.5px; }
+  .badges { display: flex; gap: 4px; justify-content: flex-end; }
+  .badges b {
+    font-size: 9.5px; letter-spacing: .04em; padding: 1px 5px; border-radius: 4px;
+    border: 1px solid transparent; font-weight: 700;
+  }
+  .badges b.pk { color: var(--pk); border-color: #f0b42955; background: #f0b42912; }
+  .badges b.fk { color: var(--fk); border-color: #6ea8fe55; background: #6ea8fe12; }
+  .badges b.uq { color: var(--uq); border-color: #4ade8055; background: #4ade8012; }
+  .rules { border-top: 1px dashed var(--line); padding: 9px 14px 11px; }
+  .rules ul { margin: 0; padding-left: 16px; color: var(--muted); font-size: 11.8px; }
+  .rules li { margin: 2px 0; }
+
+  /* Relationships table */
+  .rels { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .rels th, .rels td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  .rels th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; }
+  .rels tr { cursor: pointer; }
+  .rels tbody tr:hover { background: #ffffff06; }
+  .rels code { font-family: "Cascadia Code", Consolas, monospace; }
+  .rels td .to { color: var(--accent); }
+  .rels-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+
+  .hidden { display: none !important; }
+  .count { color: var(--muted); font-size: 12px; margin-left: auto; }
+  footer { color: #6f7c8f; font-size: 12px; margin-top: 34px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LMS schema</h1>
+  <p class="sub">
+    PostgreSQL 16 · schema <code>lms</code> · 16 tables · 8 roles · 24 foreign keys.
+    Relationships are drawn from the live database; table cards describe what each constraint enforces.
+  </p>
+  <div class="toolbar">
+    <input id="filter" type="search" placeholder="Filter tables or columns (e.g. grade, storage_key)…" autocomplete="off">
+    <div class="chips" id="chips"></div>
+    <span class="count" id="count"></span>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>Relationship map</h2>
+    <div class="erd-wrap">
+      <div class="zoom">
+        <button id="zoomOut" title="Zoom out">−</button>
+        <button id="zoomIn" title="Zoom in">+</button>
+        <button id="zoomReset" title="Reset zoom">1:1</button>
+      </div>
+      <div id="erd">
+        <pre class="mermaid" id="mermaidSrc"></pre>
+      </div>
+      <p class="erd-fallback" id="erdFallback">Diagram library failed to load — the table cards and relationship list below still work.</p>
+    </div>
+    <p class="erd-note">Arrow heads point at the referenced (parent) table. Use the zoom controls if the map is wider than the window.</p>
+  </section>
+
+  <section>
+    <h2>Tables</h2>
+    <div id="modules"></div>
+  </section>
+
+  <section>
+    <h2>Foreign keys</h2>
+    <div class="rels-wrap">
+      <table class="rels">
+        <thead><tr><th>Child table</th><th>Column</th><th>References</th><th>On delete</th></tr></thead>
+        <tbody id="relsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    Generated for <code>security/db</code>. Open this file directly in a browser — no server needed.
+  </footer>
+</main>
+
+<script src="mermaid.min.js"></script>
+<script>
+const TABLES = [
+  { name: "users", module: "Identity & courses",
+    purpose: "Application accounts; one row per person.",
+    columns: [
+      ["user_id","uuid","PK"], ["email","varchar(254)","UQ"], ["password_hash","varchar(255)",""],
+      ["display_name","varchar(120)",""], ["status","varchar(20)",""], ["mfa_enabled","boolean",""],
+      ["mfa_secret_enc","text",""], ["created_at","timestamptz",""], ["updated_at","timestamptz",""],
+      ["deleted_at","timestamptz",""]
+    ],
+    rules: [
+      "Email stored lower-case; unique among live accounts only.",
+      "password_hash is an Argon2id hash produced by the app.",
+      "status: active | disabled | pending | locked.",
+      "MFA cannot be enabled without mfa_secret_enc.",
+      "deleted_at is a soft delete — rows are never purged while referenced."
+    ]},
+  { name: "roles", module: "Identity & courses",
+    purpose: "The eight approved role names. Membership only.",
+    columns: [["role_id","smallint","PK"], ["role_name","varchar(40)","UQ"]],
+    rules: ["Seeded: student, lecturer, teaching_assistant, academic_manager,",
+            "student_administration, it_administrator, security_auditor, system_administrator.",
+            "A role grants no data access by itself."]},
+  { name: "user_roles", module: "Identity & courses",
+    purpose: "Maps a person to a role, with provenance.",
+    columns: [["user_id","uuid","PK FK"], ["role_id","smallint","PK FK"],
+              ["assigned_by","uuid","FK"], ["assigned_at","timestamptz",""]],
+    rules: ["Composite primary key: one row per user/role pair.",
+            "assigned_by records who granted the role."]},
+  { name: "departments", module: "Identity & courses",
+    purpose: "Academic departments that own courses.",
+    columns: [["department_id","uuid","PK"], ["name","varchar(120)","UQ"],
+              ["created_at","timestamptz",""], ["updated_at","timestamptz",""], ["deleted_at","timestamptz",""]],
+    rules: ["Name is unique case-insensitively among live departments."]},
+  { name: "courses", module: "Identity & courses",
+    purpose: "Course offerings.",
+    columns: [["course_id","uuid","PK"], ["department_id","uuid","FK"], ["code","varchar(30)","UQ"],
+              ["title","varchar(160)",""], ["created_at","timestamptz",""], ["updated_at","timestamptz",""],
+              ["deleted_at","timestamptz",""]],
+    rules: ["Code is stored upper-case and unique among live courses."]},
+  { name: "course_staff", module: "Identity & courses",
+    purpose: "Lecturers and teaching assistants assigned to a course.",
+    columns: [["course_id","uuid","PK FK"], ["user_id","uuid","PK FK"],
+              ["staff_role","varchar(30)",""], ["assigned_at","timestamptz",""]],
+    rules: ["staff_role: lecturer | teaching_assistant.",
+            "A trigger requires the person to actually hold that role in user_roles."]},
+  { name: "enrollments", module: "Identity & courses",
+    purpose: "Student course membership.",
+    columns: [["enrollment_id","uuid","PK"], ["course_id","uuid","FK"], ["student_id","uuid","FK"],
+              ["status","varchar(20)",""], ["enrolled_at","timestamptz",""]],
+    rules: ["One row per student per course (unique course_id + student_id).",
+            "status: active | completed | dropped. Re-enrolment reactivates the row."]},
+
+  { name: "decks", module: "Flashcards & review",
+    purpose: "Course-scoped flashcard decks.",
+    columns: [["deck_id","uuid","PK"], ["course_id","uuid","FK"], ["creator_id","uuid","FK"],
+              ["name","varchar(120)",""], ["description","text",""],
+              ["created_at","timestamptz",""], ["updated_at","timestamptz",""], ["deleted_at","timestamptz",""]],
+    rules: ["Creator must be staff on the course."]},
+  { name: "flashcards", module: "Flashcards & review",
+    purpose: "Question/answer pairs inside a deck.",
+    columns: [["flashcard_id","uuid","PK"], ["deck_id","uuid","FK"], ["prompt","text",""],
+              ["answer","text",""], ["created_at","timestamptz",""], ["updated_at","timestamptz",""],
+              ["deleted_at","timestamptz",""]],
+    rules: ["Prompt and answer must be non-empty."]},
+  { name: "card_progress", module: "Flashcards & review",
+    purpose: "Current SM-2 scheduling state per user and card.",
+    columns: [["progress_id","uuid","PK"], ["user_id","uuid","FK"], ["flashcard_id","uuid","FK"],
+              ["repetition_count","integer",""], ["interval_days","integer",""],
+              ["ease_factor","numeric(4,2)",""], ["due_at","timestamptz",""],
+              ["last_reviewed_at","timestamptz",""]],
+    rules: ["One row per user/card (unique user_id + flashcard_id).",
+            "repetition_count and interval_days >= 0; ease_factor >= 1.30.",
+            "Indexed on (user_id, due_at) for the due queue."]},
+  { name: "review_history", module: "Flashcards & review",
+    purpose: "Every card review, kept for audit.",
+    columns: [["review_id","uuid","PK"], ["user_id","uuid","FK"], ["flashcard_id","uuid","FK"],
+              ["rating","smallint",""], ["reviewed_at","timestamptz",""],
+              ["scheduled_interval_days","integer",""]],
+    rules: ["rating is the SM-2 quality score, 0–5.",
+            "scheduled_interval_days >= 0. Rows are only inserted, never updated."]},
+
+  { name: "materials", module: "Materials, assignments & grading",
+    purpose: "Course material metadata; bytes live in object storage.",
+    columns: [["material_id","uuid","PK"], ["course_id","uuid","FK"], ["uploader_id","uuid","FK"],
+              ["original_name","varchar(255)",""], ["storage_key","varchar(255)","UQ"],
+              ["mime_type","varchar(120)",""], ["size_bytes","bigint",""],
+              ["created_at","timestamptz",""], ["deleted_at","timestamptz",""]],
+    rules: ["Uploader must be staff on the course.",
+            "storage_key is opaque and unique; it may not be an http(s) URL.",
+            "0 < size_bytes <= 10 MiB."]},
+  { name: "assignments", module: "Materials, assignments & grading",
+    purpose: "Course assignments. All scores are percentages.",
+    columns: [["assignment_id","uuid","PK"], ["course_id","uuid","FK"], ["creator_id","uuid","FK"],
+              ["title","varchar(160)",""], ["instructions","text",""], ["due_at","timestamptz",""],
+              ["allow_resubmission","boolean",""], ["created_at","timestamptz",""],
+              ["updated_at","timestamptz",""], ["deleted_at","timestamptz",""]],
+    rules: ["Creator must be staff on the course.",
+            "due_at may be null (no deadline). allow_resubmission defaults to true."]},
+  { name: "submissions", module: "Materials, assignments & grading",
+    purpose: "Every submission attempt, retained with its own timestamp.",
+    columns: [["submission_id","uuid","PK"], ["assignment_id","uuid","FK"], ["student_id","uuid","FK"],
+              ["storage_key","varchar(255)","UQ"], ["original_name","varchar(255)",""],
+              ["mime_type","varchar(120)",""], ["size_bytes","bigint",""],
+              ["submitted_at","timestamptz",""], ["status","varchar(20)",""]],
+    rules: ["Exactly one live row per student/assignment (partial unique index).",
+            "New attempts retire the previous row to 'superseded'.",
+            "status is derived: submitted, late (past due) or superseded.",
+            "Submitter must be enrolled; assignment_id/student_id are immutable.",
+            "0 < size_bytes <= 10 MiB; storage_key cannot be a URL."]},
+  { name: "grades", module: "Materials, assignments & grading",
+    purpose: "One authoritative grade per submission, regradable by staff.",
+    columns: [["grade_id","uuid","PK"], ["submission_id","uuid","FK UQ"], ["grader_id","uuid","FK"],
+              ["score","numeric(7,2)",""], ["feedback","text",""], ["graded_at","timestamptz",""]],
+    rules: ["score is 0.00–100.00.",
+            "Grader must be staff on the assignment's course.",
+            "Superseded submissions cannot be graded.",
+            "INSERT and UPDATE are automatically written to audit_logs.",
+            "submission_id cannot be repointed after insert."]},
+
+  { name: "audit_logs", module: "Audit & integrity",
+    purpose: "Append-only security and audit events.",
+    columns: [["audit_id","uuid","PK"], ["actor_user_id","uuid","FK"], ["event_type","varchar(80)",""],
+              ["target_type","varchar(60)",""], ["target_id","varchar(120)",""],
+              ["outcome","varchar(20)",""], ["source_ip","inet",""], ["details","jsonb",""],
+              ["created_at","timestamptz",""]],
+    rules: ["outcome: success | failure | denied.",
+            "target_type and target_id are set together or not at all.",
+            "details must be a JSON object; never store secrets or file contents.",
+            "UPDATE, DELETE and TRUNCATE are rejected by trigger (SQLSTATE 42501).",
+            "actor_user_id defaults from the session setting lms.actor_user_id."]}
+];
+
+const RELS = [
+  ["user_roles","user_id","users","user_id","RESTRICT"],
+  ["user_roles","role_id","roles","role_id","RESTRICT"],
+  ["user_roles","assigned_by","users","user_id","SET NULL"],
+  ["courses","department_id","departments","department_id","RESTRICT"],
+  ["course_staff","course_id","courses","course_id","RESTRICT"],
+  ["course_staff","user_id","users","user_id","RESTRICT"],
+  ["enrollments","course_id","courses","course_id","RESTRICT"],
+  ["enrollments","student_id","users","user_id","RESTRICT"],
+  ["decks","course_id","courses","course_id","RESTRICT"],
+  ["decks","creator_id","users","user_id","RESTRICT"],
+  ["flashcards","deck_id","decks","deck_id","RESTRICT"],
+  ["card_progress","user_id","users","user_id","RESTRICT"],
+  ["card_progress","flashcard_id","flashcards","flashcard_id","RESTRICT"],
+  ["review_history","user_id","users","user_id","RESTRICT"],
+  ["review_history","flashcard_id","flashcards","flashcard_id","RESTRICT"],
+  ["materials","course_id","courses","course_id","RESTRICT"],
+  ["materials","uploader_id","users","user_id","RESTRICT"],
+  ["assignments","course_id","courses","course_id","RESTRICT"],
+  ["assignments","creator_id","users","user_id","RESTRICT"],
+  ["submissions","assignment_id","assignments","assignment_id","RESTRICT"],
+  ["submissions","student_id","users","user_id","RESTRICT"],
+  ["grades","submission_id","submissions","submission_id","RESTRICT"],
+  ["grades","grader_id","users","user_id","RESTRICT"],
+  ["audit_logs","actor_user_id","users","user_id","SET NULL"]
+];
+
+const MODULE_ORDER = ["Identity & courses", "Flashcards & review",
+                      "Materials, assignments & grading", "Audit & integrity"];
+
+// ---------- ERD source ----------
+const mermaidSrc = "erDiagram\n" + RELS.map(r =>
+  `  ${r[2]} ||--o{ ${r[0]} : "${r[3]}"`
+).join("\n");
+document.getElementById("mermaidSrc").textContent = mermaidSrc;
+
+// ---------- cards ----------
+const modulesEl = document.getElementById("modules");
+MODULE_ORDER.forEach(mod => {
+  const tables = TABLES.filter(t => t.module === mod);
+  if (!tables.length) return;
+
+  const section = document.createElement("div");
+  section.innerHTML = `<h2>${mod}</h2>`;
+  const grid = document.createElement("div");
+  grid.className = "grid";
+
+  tables.forEach(t => {
+    const card = document.createElement("article");
+    card.className = "card";
+    card.id = "t-" + t.name;
+    card.dataset.search = (t.name + " " + t.purpose + " " +
+      t.columns.map(c => c[0] + " " + c[1]).join(" ")).toLowerCase();
+
+    card.innerHTML = `
+      <div class="card-head">
+        <h3>${t.name}</h3>
+        <p>${t.purpose}</p>
+      </div>
+      <div class="cols">
+        ${t.columns.map(([n, ty, k]) => `
+          <div class="col">
+            <span class="cn">${n}</span>
+            <span class="ct">${ty}</span>
+            <span class="badges">${(k || "").split(" ").filter(Boolean)
+              .map(b => `<b class="${b.toLowerCase()}">${b}</b>`).join("")}</span>
+          </div>`).join("")}
+      </div>
+      <div class="rules">
+        <ul>${t.rules.map(r => `<li>${r}</li>`).join("")}</ul>
+      </div>`;
+    grid.appendChild(card);
+  });
+
+  section.appendChild(grid);
+  modulesEl.appendChild(section);
+});
+
+// ---------- relationships table ----------
+const relsBody = document.getElementById("relsBody");
+RELS.forEach(([child, col, parent, pcol, onDel]) => {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td><code>${child}</code></td>
+                  <td><code>${col}</code></td>
+                  <td><code class="to">${parent}.${pcol}</code></td>
+                  <td>${onDel}</td>`;
+  tr.addEventListener("click", () => flash([child, parent]));
+  relsBody.appendChild(tr);
+});
+
+// ---------- filtering ----------
+const filterEl = document.getElementById("filter");
+const chipsEl = document.getElementById("chips");
+const countEl = document.getElementById("count");
+let activeModule = "all";
+
+function applyFilter() {
+  const q = filterEl.value.trim().toLowerCase();
+  let visible = 0;
+  document.querySelectorAll(".card").forEach(card => {
+    const tableName = card.id.slice(2);
+    const table = TABLES.find(t => t.name === tableName);
+    const okModule = activeModule === "all" || table.module === activeModule;
+    const okText = !q || card.dataset.search.includes(q);
+    const show = okModule && okText;
+    card.classList.toggle("hidden", !show);
+    if (show) visible++;
+  });
+  document.querySelectorAll("#modules h2").forEach(h2 => {});
+  countEl.textContent = `${visible} of ${TABLES.length} tables`;
+}
+
+["all"].concat(MODULE_ORDER).forEach((mod, i) => {
+  const b = document.createElement("button");
+  b.className = "chip" + (i === 0 ? " active" : "");
+  b.textContent = i === 0 ? "All" : mod;
+  b.addEventListener("click", () => {
+    activeModule = i === 0 ? "all" : mod;
+    chipsEl.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+    b.classList.add("active");
+    applyFilter();
+  });
+  chipsEl.appendChild(b);
+});
+
+filterEl.addEventListener("input", applyFilter);
+applyFilter();
+
+// ---------- flash / scroll helpers ----------
+function flash(names) {
+  names.forEach(n => {
+    const el = document.getElementById("t-" + n);
+    if (!el) return;
+    el.classList.remove("hidden");
+    el.classList.add("flash");
+    setTimeout(() => el.classList.remove("flash"), 1800);
+  });
+  const first = document.getElementById("t-" + names[0]);
+  if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+// ---------- mermaid ----------
+let scale = 1;
+function applyScale() {
+  const svg = document.querySelector("#erd svg");
+  if (svg) svg.style.width = (scale * 100) + "%";
+}
+document.getElementById("zoomIn").onclick  = () => { scale = Math.min(2.5, scale + 0.15); applyScale(); };
+document.getElementById("zoomOut").onclick = () => { scale = Math.max(0.5, scale - 0.15); applyScale(); };
+document.getElementById("zoomReset").onclick = () => { scale = 1; applyScale(); };
+
+if (window.mermaid) {
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: "dark",
+    themeVariables: { fontFamily: "Segoe UI, system-ui, sans-serif", fontSize: "14px" },
+    er: { useMaxWidth: true, entityPadding: 10, minEntityWidth: 100 }
+  });
+  mermaid.run({ querySelector: "#mermaidSrc" })
+    .then(() => {
+      setTimeout(applyScale, 50);
+      const svg = document.querySelector("#erd svg");
+      if (svg) svg.setAttribute("role", "img");
+    })
+    .catch(err => {
+      console.error(err);
+      document.getElementById("erd").classList.add("hidden");
+      document.getElementById("erdFallback").style.display = "block";
+    });
+} else {
+  document.getElementById("erd").classList.add("hidden");
+  document.getElementById("erdFallback").style.display = "block";
+}
+</script>
+</body>
+</html>

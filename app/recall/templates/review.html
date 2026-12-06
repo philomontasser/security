@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Review · {{ deck.name }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('flashcards.deck', deck_id=deck.deck_id) }}">{{ deck.name }}</a></p>
+<h1>Review</h1>
+
+{% if cards %}
+  {% set card = cards[0] %}
+  <p class="muted">{{ cards | length }} due now · {{ total }} cards in the deck</p>
+  <section class="panel reviewcard">
+    <p class="prompt">{{ card.prompt }}</p>
+    <details class="answer">
+      <summary>Show answer</summary>
+      <p>{{ card.answer }}</p>
+    </details>
+    <form method="post" class="rating">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="flashcard_id" value="{{ card.flashcard_id }}">
+      <p class="muted">How well did you recall it?</p>
+      <div class="rating-buttons">
+        <button name="rating" value="0" class="rate0">0 · Blank</button>
+        <button name="rating" value="1" class="rate1">1 · Wrong</button>
+        <button name="rating" value="2" class="rate2">2 · Wrong, familiar</button>
+        <button name="rating" value="3" class="rate3">3 · Hard</button>
+        <button name="rating" value="4" class="rate4">4 · Good</button>
+        <button name="rating" value="5" class="rate5">5 · Easy</button>
+      </div>
+    </form>
+  </section>
+{% else %}
+  <section class="panel">
+    <p class="ok">Nothing is due in this deck right now.</p>
+    <p><a class="button" href="{{ url_for('flashcards.deck', deck_id=deck.deck_id) }}">Back to deck</a></p>
+  </section>
+{% endif %}
+{% endblock %}

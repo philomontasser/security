@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }} · Recall{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('courses.index') }}">Courses</a></p>
+<h1>{{ course.code }} — {{ course.title }}</h1>
+<p class="muted">Your access: {{ kind }}</p>
+
+{% if kind != 'student' %}
+<div class="actions">
+  <a class="button" href="{{ url_for('courses.roster', course_id=course.course_id) }}">Roster</a>
+  <a class="button" href="{{ url_for('courses.gradebook', course_id=course.course_id) }}">Gradebook</a>
+  {% if has_role('system_administrator', 'academic_manager', 'student_administration') %}
+    <a class="button secondary" href="{{ url_for('admin.course_detail', course_id=course.course_id) }}">Manage course</a>
+  {% endif %}
+</div>
+{% endif %}
+
+<section class="panel">
+  <h2>Materials</h2>
+  {% if materials %}
+  <table>
+    <thead><tr><th>File</th><th>Size</th><th>Added</th><th></th></tr></thead>
+    <tbody>
+      {% for material in materials %}
+      <tr>
+        <td><a href="{{ url_for('materials.download', material_id=material.material_id) }}">{{ material.original_name }}</a></td>
+        <td>{{ material.size_bytes | filesize }}</td>
+        <td>{{ material.created_at | date }}</td>
+        <td>
+          {% if kind == 'staff' %}
+          <form class="inline" method="post" action="{{ url_for('materials.delete', material_id=material.material_id) }}"
+                data-confirm="Remove this material?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="linklike danger" type="submit">Remove</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">No materials yet.</p>
+  {% endif %}
+
+  {% if kind == 'staff' %}
+  <form method="post" action="{{ url_for('materials.upload', course_id=course.course_id) }}"
+        enctype="multipart/form-data" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="grow">Upload (PDF, DOCX, PPTX, ZIP, text; 10 MiB max)
+      <input type="file" name="file" required>
+    </label>
+    <button type="submit">Upload</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Assignments</h2>
+  {% if kind == 'staff' %}
+    <p><a class="button" href="{{ url_for('assignments.create', course_id=course.course_id) }}">New assignment</a></p>
+  {% endif %}
+  {% if assignments %}
+  <table>
+    <thead><tr><th>Title</th><th>Due</th><th>{% if kind == 'student' %}Your status{% else %}Submissions{% endif %}</th></tr></thead>
+    <tbody>
+      {% for assignment in assignments %}
+      <tr>
+        <td><a href="{{ url_for('assignments.detail', assignment_id=assignment.assignment_id) }}">{{ assignment.title }}</a></td>
+        <td>{% if assignment.due_at %}{{ assignment.due_at | dt }}{% else %}<span class="muted">No deadline</span>{% endif %}</td>
+        <td>
+          {% if kind == 'student' %}
+            {% set submission = my_submissions.get(assignment.assignment_id) %}
+            {% if submission %}
+              {{ submission.status | capitalize }}
+              {% set grade = my_grades.get(submission.submission_id) %}
+              {% if grade %} · {{ '%.2f' | format(grade.score) }}%{% endif %}
+            {% else %}
+              <span class="warn">Not submitted</span>
+            {% endif %}
+          {% else %}
+            <a href="{{ url_for('assignments.detail', assignment_id=assignment.assignment_id) }}">Open</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">No assignments yet.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Flashcard decks</h2>
+  {% if kind == 'staff' %}
+  <form method="post" action="{{ url_for('flashcards.create_deck', course_id=course.course_id) }}" class="stack compact">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Deck name <input type="text" name="name" maxlength="120" required></label>
+    <label>Description <input type="text" name="description" maxlength="5000"></label>
+    <button type="submit">Create deck</button>
+  </form>
+  {% endif %}
+  {% if decks %}
+  <table>
+    <thead><tr><th>Deck</th><th>Description</th></tr></thead>
+    <tbody>
+      {% for deck in decks %}
+      <tr>
+        <td><a href="{{ url_for('flashcards.deck', deck_id=deck.deck_id) }}">{{ deck.name }}</a></td>
+        <td>{{ deck.description or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">No decks yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

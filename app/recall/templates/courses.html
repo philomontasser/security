@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Courses · Recall{% endblock %}
+{% block content %}
+<h1>Courses</h1>
+{% if courses %}
+<table>
+  <thead><tr><th>Code</th><th>Title</th><th>Access</th></tr></thead>
+  <tbody>
+    {% for course in courses %}
+    <tr>
+      <td><a href="{{ url_for('courses.detail', course_id=course.course_id) }}">{{ course.code }}</a></td>
+      <td>{{ course.title }}</td>
+      <td>{{ memberships[course.course_id] | capitalize }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <p>No courses are visible to your account.</p>
+{% endif %}
+{% endblock %}

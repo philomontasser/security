@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Gradebook · {{ course.code }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('courses.detail', course_id=course.course_id) }}">{{ course.code }}</a></p>
+<h1>Gradebook — {{ course.code }}</h1>
+{% if rows %}
+<table>
+  <thead>
+    <tr><th>Assignment</th><th>Student</th><th>Submitted</th><th>Status</th><th>Score</th><th>Feedback</th></tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.assignment_title }}</td>
+      <td>{{ row.student_name }}</td>
+      <td>{{ row.submitted_at | dt }}</td>
+      <td>{{ row.submission_status }}</td>
+      <td>{% if row.score is not none %}{{ '%.2f' | format(row.score) }}%{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{{ row.feedback or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <p class="muted">No live submissions yet.</p>
+{% endif %}
+<p class="muted">Scores are percentages (0–100). Grade changes are recorded in the audit trail.</p>
+{% endblock %}

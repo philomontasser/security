@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}New assignment · {{ course.code }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('courses.detail', course_id=course.course_id) }}">{{ course.code }}</a></p>
+<h1>New assignment</h1>
+<form method="post" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Title
+    <input type="text" name="title" maxlength="160" required autofocus>
+  </label>
+  <label>Instructions
+    <textarea name="instructions" rows="6" maxlength="20000"></textarea>
+  </label>
+  <label>Due date and time
+    <input type="datetime-local" name="due_at">
+  </label>
+  <label class="check">
+    <input type="checkbox" name="allow_resubmission" value="1" checked>
+    Allow resubmission (each attempt is kept)
+  </label>
+  <button type="submit">Create assignment</button>
+</form>
+{% endblock %}

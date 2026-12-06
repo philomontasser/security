@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Accounts · Recall{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('admin.index') }}">Administration</a></p>
+<h1>Accounts</h1>
+<p><a class="button" href="{{ url_for('admin.user_new') }}">Create account</a></p>
+<table>
+  <thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Roles</th><th></th></tr></thead>
+  <tbody>
+    {% for person in people %}
+    <tr>
+      <td><a href="{{ url_for('admin.user_detail', user_id=person.user_id) }}">{{ person.display_name }}</a></td>
+      <td>{{ person.email }}</td>
+      <td>{{ person.status }}</td>
+      <td>
+        {% if role_map.get(person.user_id) %}
+          {{ role_map[person.user_id] | join(', ') | replace('_', ' ') }}
+        {% else %}
+          <span class="warn">no roles</span>
+        {% endif %}
+      </td>
+      <td><a href="{{ url_for('admin.user_detail', user_id=person.user_id) }}">Manage</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

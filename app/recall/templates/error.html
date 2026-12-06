@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · Recall{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>{{ code }}</h1>
+  <p>{{ message }}</p>
+  <p><a class="button" href="{{ url_for('main.dashboard') }}">Back to dashboard</a></p>
+</section>
+{% endblock %}

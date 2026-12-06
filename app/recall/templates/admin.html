@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Administration · Recall{% endblock %}
+{% block content %}
+<h1>Administration</h1>
+<div class="grid">
+  {% if can_manage_users %}
+  <section class="panel">
+    <h2>Accounts</h2>
+    <p>Create accounts, assign roles, disable access and reset passwords or authenticators.</p>
+    <p><a class="button" href="{{ url_for('admin.users') }}">Manage accounts</a></p>
+  </section>
+  {% endif %}
+  {% if can_manage_courses %}
+  <section class="panel">
+    <h2>Courses</h2>
+    <p>Departments, course records, staff assignments and enrolment.</p>
+    <p>
+      <a class="button" href="{{ url_for('admin.admin_courses') }}">Courses</a>
+      <a class="button secondary" href="{{ url_for('admin.departments') }}">Departments</a>
+    </p>
+  </section>
+  {% endif %}
+  {% if can_audit %}
+  <section class="panel">
+    <h2>Audit</h2>
+    <p>Read-only record of sign-ins, denials, uploads, submissions and grade changes.</p>
+    <p><a class="button" href="{{ url_for('audit.index') }}">Open audit trail</a></p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

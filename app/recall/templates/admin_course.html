@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Manage {{ course.code }} · Recall{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('admin.admin_courses') }}">Courses</a></p>
+<h1>{{ course.code }} — {{ course.title }}</h1>
+
+<section class="panel">
+  <h2>Staff</h2>
+  <table>
+    <thead><tr><th>Name</th><th>Role</th><th></th></tr></thead>
+    <tbody>
+      {% for assignment, person in staff %}
+      <tr>
+        <td>{{ person.display_name }} <span class="muted">{{ person.email }}</span></td>
+        <td>{{ assignment.staff_role | replace('_', ' ') }}</td>
+        <td>
+          <form class="inline" method="post"
+                action="{{ url_for('admin.remove_staff', course_id=course.course_id, user_id=person.user_id) }}"
+                data-confirm="Remove this staff assignment?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="linklike danger" type="submit">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h3>Add staff</h3>
+  <form method="post" action="{{ url_for('admin.add_staff', course_id=course.course_id) }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="grow">Person
+      <select name="user_id" required>
+        <option value="">Choose…</option>
+        {% for person in lecturers %}
+        <option value="{{ person.user_id }}">{{ person.display_name }} — {{ person.email }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>As
+      <select name="staff_role" required>
+        <option value="lecturer">Lecturer</option>
+        <option value="teaching_assistant">Teaching assistant</option>
+      </select>
+    </label>
+    <button type="submit">Add</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Students</h2>
+  <table>
+    <thead><tr><th>Name</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for enrollment, person in students %}
+      <tr>
+        <td>{{ person.display_name }} <span class="muted">{{ person.email }}</span></td>
+        <td>{{ enrollment.status }}</td>
+        <td>
+          {% if enrollment.status != 'dropped' %}
+          <form class="inline" method="post"
+                action="{{ url_for('admin.drop_enrollment', course_id=course.course_id, enrollment_id=enrollment.enrollment_id) }}"
+                data-confirm="Drop this enrolment?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="linklike danger" type="submit">Drop</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h3>Enrol a student</h3>
+  <form method="post" action="{{ url_for('admin.enroll', course_id=course.course_id) }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="grow">Person
+      <select name="user_id" required>
+        <option value="">Choose…</option>
+        {% for person in candidates %}
+        <option value="{{ person.user_id }}">{{ person.display_name }} — {{ person.email }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">Enrol</button>
+  </form>
+</section>
+
+<p><a class="button secondary" href="{{ url_for('courses.detail', course_id=course.course_id) }}">Open course page</a></p>
+{% endblock %}

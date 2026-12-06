@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Two-step verification · Recall{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>Two-step verification</h1>
+  <p>Enter the current six-digit code from your authenticator app.</p>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Code
+      <input type="text" name="code" inputmode="numeric" pattern="[0-9 ]{6,8}"
+             autocomplete="one-time-code" required autofocus>
+    </label>
+    <button type="submit">Verify</button>
+  </form>
+</section>
+{% endblock %}

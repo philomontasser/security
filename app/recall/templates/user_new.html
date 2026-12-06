@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Create account · Recall{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('admin.users') }}">Accounts</a></p>
+<h1>Create account</h1>
+<p class="muted">There is no public registration. Give the password to the account holder over a safe channel; they must enrol an authenticator at first sign-in.</p>
+<form method="post" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Email <input type="email" name="email" maxlength="254" required autofocus></label>
+  <label>Display name <input type="text" name="display_name" maxlength="120" required></label>
+  <label>Temporary password <input type="password" name="password" minlength="12" autocomplete="new-password" required></label>
+  {% if can_assign %}
+  <fieldset>
+    <legend>Roles</legend>
+    {% for role in roles %}
+    <label class="check">
+      <input type="checkbox" name="roles" value="{{ role.role_name }}">
+      {{ role.role_name | replace('_', ' ') }}
+    </label>
+    {% endfor %}
+  </fieldset>
+  {% else %}
+  <p class="muted">Only a system administrator can assign roles. The account will have no access until roles are assigned.</p>
+  {% endif %}
+  <button type="submit">Create account</button>
+</form>
+{% endblock %}

@@ -1,0 +1,41 @@
+name: recall-headscale
+
+services:
+  headscale:
+    image: headscale/headscale:v0.29.8
+    restart: unless-stopped
+    command: serve
+    volumes:
+      - ./config.yaml:/etc/headscale/config.yaml:ro
+      - ./policy.hujson:/etc/headscale/policy.hujson:ro
+      - headscale-data:/var/lib/headscale
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - hs
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - headscale
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - hs
+
+volumes:
+  headscale-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  hs:
+    internal: false

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Recall{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('main.dashboard') }}">Recall</a>
+  {% if current_user.is_authenticated %}
+  <nav aria-label="Main">
+    <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('courses.index') }}">Courses</a>
+    {% if has_role('system_administrator', 'it_administrator', 'academic_manager', 'student_administration', 'security_auditor') %}
+      <a href="{{ url_for('admin.index') }}">Administration</a>
+    {% endif %}
+    {% if has_role('security_auditor', 'system_administrator') %}
+      <a href="{{ url_for('audit.index') }}">Audit</a>
+    {% endif %}
+    <a href="{{ url_for('auth.account') }}">Account</a>
+    <form class="inline" method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="linklike" type="submit">Sign out</button>
+    </form>
+  </nav>
+  <span class="who">{{ current_user.display_name }}</span>
+  {% endif %}
+</header>
+
+<main id="main">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="flash {{ category }}" role="status">{{ message }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer>Recall · KH6000CMD Security · university LAN</footer>
+</body>
+</html>

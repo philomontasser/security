@@ -1,0 +1,80 @@
+name: recall
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lms
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      LMS_APP_PASSWORD: ${LMS_APP_PASSWORD:?set LMS_APP_PASSWORD in deploy/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../db:/db:ro
+      - ./db-init.sh:/docker-entrypoint-initdb.d/10-recall.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lms"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - backend
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://lms_app:${LMS_APP_PASSWORD}@db:5432/lms
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in deploy/.env}
+      MFA_KEY: ${MFA_KEY:-}
+      UPLOAD_DIR: /var/lib/recall/uploads
+      SESSION_COOKIE_SECURE: "1"
+      TRUST_PROXY: "1"
+      REQUIRE_MFA: "1"
+      TIMEZONE: ${TIMEZONE:-Europe/London}
+    volumes:
+      - uploads:/var/lib/recall/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - backend
+      - frontend
+
+  web:
+    build:
+      context: ./nginx
+    restart: unless-stopped
+    environment:
+      RECALL_HOSTNAME: ${RECALL_HOSTNAME:-recall.university.local}
+    ports:
+      - "${WEB_PORT:-443}:443"
+    volumes:
+      - certs:/etc/nginx/certs
+    depends_on:
+      app:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - frontend
+
+volumes:
+  pgdata:
+  uploads:
+  certs:
+
+networks:
+  backend:
+    internal: true
+  frontend:

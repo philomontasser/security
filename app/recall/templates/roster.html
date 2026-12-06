@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Roster · {{ course.code }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('courses.detail', course_id=course.course_id) }}">{{ course.code }}</a></p>
+<h1>Roster — {{ course.code }}</h1>
+<table>
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th></tr></thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.display_name }}</td>
+      <td>{{ row.email }}</td>
+      <td>{{ row.member_role | replace('_', ' ') | capitalize }}</td>
+      <td>{{ row.membership_status }}</td>
+      <td>{{ row.joined_at | date }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

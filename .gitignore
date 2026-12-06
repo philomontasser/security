@@ -1,0 +1,14 @@
+deploy/.env
+deploy/certs/
+*.log
+
+# Generated / third-party teaching material (not redistributed)
+__pycache__/
+build/__pycache__/
+docs/report.html
+docs/*.msg
+docs/KH6000CMD_CW.docx
+docs/KH6000CMD_Enterprise_SRS_and_Rubric_v3.docx
+docs/KH6000CMD_Security_Report_Template.docx
+docs/Recaller_Security_First_Milestone_Proposal.pdf
+docs/Risk Register Template.xlsx

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ assignment.title }} · Recall{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('courses.detail', course_id=assignment.course_id) }}">Back to course</a></p>
+<h1>{{ assignment.title }}</h1>
+<dl class="facts">
+  <dt>Due</dt><dd>{% if assignment.due_at %}{{ assignment.due_at | dt }}{% else %}No deadline{% endif %}</dd>
+  <dt>Resubmission</dt><dd>{{ 'Allowed' if assignment.allow_resubmission else 'Not allowed' }}</dd>
+  <dt>Your access</dt><dd>{{ kind }}</dd>
+</dl>
+{% if assignment.instructions %}<div class="prose">{{ assignment.instructions }}</div>{% endif %}
+
+{% if kind == 'staff' %}
+<div class="actions">
+  <form method="post" action="{{ url_for('assignments.delete', assignment_id=assignment.assignment_id) }}"
+        data-confirm="Remove this assignment? Submissions are retained.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="danger" type="submit">Remove assignment</button>
+  </form>
+</div>
+{% endif %}
+
+{% if kind == 'student' %}
+<section class="panel">
+  <h2>Your submission</h2>
+  {% if live_submission %}
+    <p>
+      <strong>{{ live_submission.status | capitalize }}</strong> ·
+      {{ live_submission.submitted_at | dt }} ·
+      <a href="{{ url_for('assignments.download', submission_id=live_submission.submission_id) }}">{{ live_submission.original_name }}</a>
+    </p>
+    {% if live_grade %}
+      <p class="grade">Score: {{ '%.2f' | format(live_grade.score) }}%</p>
+      {% if live_grade.feedback %}<p>Feedback: {{ live_grade.feedback }}</p>{% endif %}
+    {% else %}
+      <p class="muted">Not graded yet.</p>
+    {% endif %}
+  {% else %}
+    <p class="warn">You have not submitted this assignment.</p>
+  {% endif %}
+
+  {% if not live_submission or assignment.allow_resubmission %}
+  <form method="post" action="{{ url_for('assignments.submit', assignment_id=assignment.assignment_id) }}"
+        enctype="multipart/form-data" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="grow">Upload your work (10 MiB max)
+      <input type="file" name="file" required>
+    </label>
+    <button type="submit">{{ 'Submit' if not live_submission else 'Submit again' }}</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if submissions | length > 1 %}
+<section class="panel">
+  <h2>Attempt history</h2>
+  <table>
+    <thead><tr><th>Submitted</th><th>Status</th><th>File</th></tr></thead>
+    <tbody>
+      {% for submission, _ in submissions %}
+      <tr>
+        <td>{{ submission.submitted_at | dt }}</td>
+        <td>{{ submission.status }}</td>
+        <td><a href="{{ url_for('assignments.download', submission_id=submission.submission_id) }}">{{ submission.original_name }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% else %}
+<section class="panel">
+  <h2>Submissions</h2>
+  {% if submissions %}
+  <table>
+    <thead><tr><th>Student</th><th>Submitted</th><th>Status</th><th>File</th><th>Grade</th></tr></thead>
+    <tbody>
+      {% for submission, student in submissions %}
+      <tr class="{% if submission.status == 'superseded' %}muted{% endif %}">
+        <td>{{ student.display_name }}</td>
+        <td>{{ submission.submitted_at | dt }}</td>
+        <td>{{ submission.status }}</td>
+        <td><a href="{{ url_for('assignments.download', submission_id=submission.submission_id) }}">{{ submission.original_name }}</a></td>
+        <td>
+          {% if submission.status == 'superseded' %}
+            <span class="muted">—</span>
+          {% else %}
+            {% set grade = grades.get(submission.submission_id) %}
+            {% if kind == 'staff' %}
+            <form method="post" action="{{ url_for('assignments.grade', submission_id=submission.submission_id) }}" class="gradeform">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="number" name="score" min="0" max="100" step="0.01"
+                     value="{% if grade %}{{ '%.2f' | format(grade.score) }}{% endif %}"
+                     aria-label="Score for {{ student.display_name }}" required>
+              <input type="text" name="feedback" maxlength="5000" placeholder="Feedback"
+                     value="{{ grade.feedback if grade and grade.feedback else '' }}"
+                     aria-label="Feedback for {{ student.display_name }}">
+              <button type="submit">Save</button>
+            </form>
+            {% elif grade %}
+              {{ '%.2f' | format(grade.score) }}%
+            {% else %}
+              <span class="muted">Not graded</span>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">No submissions yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

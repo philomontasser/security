@@ -1,0 +1,11 @@
+// Deny by default. Members may reach only the Recall HTTPS endpoint (8443)
+// on any tailnet node. No other ports, no node-to-node traffic.
+{
+  "acls": [
+    {
+      "action": "accept",
+      "src": ["autogroup:member"],
+      "dst": ["*:8443"]
+    }
+  ]
+}

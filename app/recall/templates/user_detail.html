@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ person.display_name }} · Recall{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('admin.users') }}">Accounts</a></p>
+<h1>{{ person.display_name }}</h1>
+<dl class="facts">
+  <dt>Email</dt><dd>{{ person.email }}</dd>
+  <dt>Status</dt><dd>{{ person.status }}</dd>
+  <dt>Two-step verification</dt><dd>{{ 'Enrolled' if person.mfa_enabled else 'Not enrolled' }}</dd>
+  <dt>Created</dt><dd>{{ person.created_at | dt }}</dd>
+</dl>
+
+<section class="panel">
+  <h2>Roles</h2>
+  {% if can_assign %}
+  <form method="post" action="{{ url_for('admin.user_roles', user_id=person.user_id) }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset>
+      <legend>Membership (no role implies data access by itself)</legend>
+      {% for role in roles %}
+      <label class="check">
+        <input type="checkbox" name="roles" value="{{ role.role_name }}"
+               {% if role.role_name in assigned %}checked{% endif %}>
+        {{ role.role_name | replace('_', ' ') }}
+      </label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit">Save roles</button>
+  </form>
+  {% else %}
+    <p>{{ assigned | join(', ') | replace('_', ' ') or 'No roles' }}</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Access</h2>
+  {% if is_self %}
+    <p class="muted">You cannot disable your own account or reset your own authenticator here.</p>
+  {% else %}
+  <div class="actions">
+    <form method="post" action="{{ url_for('admin.user_status', user_id=person.user_id) }}"
+          data-confirm="Change this account status?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">{{ 'Disable account' if person.status == 'active' else 'Enable account' }}</button>
+    </form>
+    <form method="post" action="{{ url_for('admin.user_mfa_reset', user_id=person.user_id) }}"
+          data-confirm="Reset this user's authenticator?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="danger" type="submit">Reset authenticator</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Reset password</h2>
+  <form method="post" action="{{ url_for('admin.user_password', user_id=person.user_id) }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="grow">New temporary password
+      <input type="password" name="password" minlength="12" autocomplete="new-password" required>
+    </label>
+    <button type="submit">Reset</button>
+  </form>
+</section>
+{% endblock %}

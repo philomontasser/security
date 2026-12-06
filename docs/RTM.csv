@@ -1,0 +1,43 @@
+Feature ID,Priority,Capability,Status,Control,Risks,Evidence
+M01-01,P0,Multi-role account lifecycle,Implemented,"Admin-created accounts, suspension, password reset, MFA reset, soft delete","R-02, R-03","FUNC-02, TEST-01"
+M01-02,P0,Role-scoped workspaces,Implemented,Navigation and routes gated by the eight seeded roles,R-03,FUNC-02
+M01-03,P1,Server-side RBAC and anti-IDOR,Implemented,"access_kind()/require_course_access() on every course, material, submission and download route","R-03, R-14","SAST-03, DAST-06"
+M01-04,P1,Cohort and department isolation,Partial,"Courses belong to departments; there is no user-to-department binding, so academic managers see all courses",R-03,SAST-03
+M01-05,P2,Memory-hard password hashing,Implemented,"Argon2id, t=3, m=64 MiB, p=2; breached-password k-anonymity check not used (no outbound calls)",R-02,"SAST-01, FUNC-01"
+M01-06,P2,TOTP MFA,Implemented,"RFC 6238 via pyotp, mandatory for all accounts, Fernet-encrypted secrets; hashed recovery codes not implemented","R-02, R-05",FUNC-01
+M01-07,P3,FIDO2/WebAuthn passkeys,Not implemented,Roadmap: WebAuthn for administrator and approver accounts,R-02,-
+M02-01,P0,Coursework upload,Implemented,Student submissions with timestamps and attempt history,R-06,FUNC-03
+M02-02,P1,Strict file validation,Implemented,"Extension allow-list, magic-byte sniffing, 10 MiB cap, random hex storage keys",R-06,"FUNC-03, DAST-07"
+M02-03,P1,Non-executable storage,Implemented,"Uploads outside the web root, authorised download route, attachment disposition, nosniff",R-06,FUNC-03
+M02-04,P2,Malware quarantine,Not implemented,ClamAV quarantine is a documented roadmap item; no antivirus daemon in the stack,R-06,-
+M03-01,P0,Course and enrolment management,Implemented,"Admin course creation, staff assignment, enrolment and drop",R-03,FUNC-02
+M03-02,P0,Grade entry and transcript view,Implemented,Staff grade submissions; students see only their own grades,"R-03, R-21","FUNC-02, DAST-06"
+M03-03,P2,Multi-stage grade approval,Not implemented,No draft/submitted/approved/published state machine; changes are audited in place,R-21,SAST-03
+M03-04,P2,Optimistic concurrency control,Not implemented,No version column or ETag on grade records,R-21,-
+M04-01,P1,Transcript export,Not implemented,Students view grades in the gradebook; export is not implemented,R-20,-
+M04-02,P3,Digitally signed transcripts,Not implemented,Out of scope for this iteration,R-21,-
+M05-01,P0,Parameterised queries,Implemented,SQLAlchemy ORM and bound parameters throughout; no dynamic SQL,R-01,"SAST-01, TEST-01"
+M05-02,P1,Schema-driven validation,Partial,"Server-side validation of scores, ratings, UUIDs, email and password length; no single schema library","R-01, R-07","SAST-03, TEST-01"
+M05-03,P1,Context-aware output encoding,Implemented,Jinja2 autoescaping; no |safe for user content,R-07,"SAST-01, DAST-01"
+M05-04,P2,Browser security headers,Implemented,"CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, no-store","R-07, R-15",DAST-01
+M06-01,P1,CSPRNG session identifiers,Implemented,Signed Flask session IDs from os.urandom; session cleared and rebuilt on privilege change,R-04,DAST-04
+M06-02,P2,Hardened cookie attributes,Partial,"HttpOnly, Secure, SameSite=Lax, Path=/; no __Host- prefix and not SameSite=Strict",R-04,DAST-04
+M06-03,P2,Short-lived asymmetric JWT,Not implemented,Opaque server-side sessions deliberately chosen; see report 3.2 for the evaluation,R-04,SAST-03
+M06-04,P2,Refresh rotation and reuse detection,Not implemented,No refresh-token family; sessions expire after 8 hours,R-04,-
+M06-05,P2,Device/context binding,Implemented,Flask-Login strong session protection invalidates a changed client fingerprint,R-04,TEST-01
+M06-06,P2,Server-side revocation and idle timeout,Partial,8-hour absolute cap and logout clears the session; no 15-minute idle timeout and no JWT deny-list,R-04,DAST-04
+M06-07,P3,DPoP sender-constrained tokens,Not implemented,Out of scope; no JWT bearer tokens to constrain,-,-
+M07-01,P0,Transport encryption,Implemented,TLS 1.3/1.2 with AEAD suites at Nginx; WireGuard ChaCha20-Poly1305 for remote access,R-15,DAST-02
+M07-02,P2,Column-level PII encryption,Partial,TOTP secrets encrypted with Fernet; grades and identity fields are not encrypted at rest,"R-05, R-09, R-22",SAST-03
+M07-03,P1,Data minimisation and residency,Implemented,All PII and grades remain on the on-premises PostgreSQL volume; no cloud data store,R-09,TEST-03
+M07-04,P2,GDPR data subject portal,Not implemented,No self-service export or erasure workflow; handled manually by administrators,R-20,-
+M07-05,P3,Per-user cryptographic erasure,Not implemented,Roadmap item requiring per-student DEKs,R-20,-
+M08-01,P1,Centralised gateway and ingress filtering,Implemented,"Nginx TLS termination, 10 MiB body cap, internal Docker networks; Headscale is the only public service","R-12, R-13","DAST-09, TEST-03"
+M08-02,P2,Rate limiting and lockout,Partial,"Flask-Limiter 30/min per IP and 6/min per email, 12/min on MFA; fixed window, no exponential backoff","R-02, R-16",DAST-05
+M08-03,P2,Encrypted hybrid tunnel,Partial,WireGuard tailnet with TLS 1.3 provides an encrypted path; no mTLS or IPsec site-to-site link because there is no cloud tier,"R-12, R-13, R-14",DAST-09
+M09-01,P1,Tiered hybrid storage,Partial,On-premises volume only; no cloud object storage tier,"R-11, R-17",TEST-03
+M09-02,P1,3-2-1 immutable backups,Partial,"Daily dump and uploads archive, 14-day retention, restore tested; copies are local, unencrypted and not WORM","R-10, R-19, R-22",FUNC-07
+M09-03,P1,Performance and load baseline,Not implemented,No 500-session load test or latency baseline,"R-11, R-16, R-19",-
+M10-01,P1,Tamper-evident audit log,Implemented,"Append-only JSON rows with actor, role, action, resource, IP and outcome; triggers block UPDATE/DELETE","R-08, R-21","FUNC-05, TEST-02"
+M10-02,P2,CISO security dashboard,Not implemented,"The audit page lists events; there are no failed-login, session or RBAC-violation metrics",R-13,-
+M10-03,P3,SIEM and anomaly alerting,Not implemented,No log forwarding or alerting,R-13,-

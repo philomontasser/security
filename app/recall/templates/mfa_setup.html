@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Set up two-step verification · Recall{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>Set up two-step verification</h1>
+  {% if enabled %}
+    <p class="ok">Two-step verification is active on your account.</p>
+    <p><a class="button" href="{{ url_for('main.dashboard') }}">Continue</a></p>
+  {% else %}
+    <p>Every Recall account must use an authenticator app. This is required before you can continue.</p>
+    <ol>
+      <li>Open your authenticator app and add an account manually.</li>
+      <li>Enter the key below (spaces are ignored).</li>
+      <li>Type the current six-digit code to confirm.</li>
+    </ol>
+    <div class="secret">
+      <span class="muted">Setup key</span>
+      <code>{{ secret }}</code>
+    </div>
+    <p class="muted small">If your app accepts a URI, use: <code class="wrap">{{ uri }}</code></p>
+    <form method="post" action="{{ url_for('auth.mfa_enable') }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Six-digit code
+        <input type="text" name="code" inputmode="numeric" pattern="[0-9 ]{6,8}"
+               autocomplete="one-time-code" required autofocus>
+      </label>
+      <button type="submit">Enable two-step verification</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

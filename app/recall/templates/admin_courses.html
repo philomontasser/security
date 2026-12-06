@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Courses · Administration{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('admin.index') }}">Administration</a></p>
+<h1>Courses</h1>
+
+<section class="panel">
+  <h2>Create course</h2>
+  <form method="post" class="stack compact">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Code <input type="text" name="code" maxlength="30" placeholder="KH6000CMD" required></label>
+    <label>Title <input type="text" name="title" maxlength="160" required></label>
+    <label>Department
+      <select name="department_id" required>
+        <option value="">Choose…</option>
+        {% for department in departments %}
+        <option value="{{ department.department_id }}">{{ department.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">Create course</button>
+  </form>
+  {% if not departments %}<p class="warn">Create a department first.</p>{% endif %}
+</section>
+
+<table>
+  <thead><tr><th>Code</th><th>Title</th><th>Department</th><th></th></tr></thead>
+  <tbody>
+    {% for course, department in courses %}
+    <tr>
+      <td>{{ course.code }}</td>
+      <td>{{ course.title }}</td>
+      <td>{{ department.name }}</td>
+      <td><a href="{{ url_for('admin.course_detail', course_id=course.course_id) }}">Manage</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

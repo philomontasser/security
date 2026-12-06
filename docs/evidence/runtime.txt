@@ -1,0 +1,59 @@
+=== runtime evidence 2026-12-06T19:22:01.5015645+02:00 ===
+--- health (tailnet name)
+HTTP 200 tls=0
+--- redirect unauthenticated
+HTTP 302 -> https://recall.tail.philo.build:8443/login?next=%2F
+--- headers on /login
+HTTP/1.1 200 OK
+Server: nginx
+Date: Sun, 06 Dec 2026 17:22:01 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 1149
+Connection: keep-alive
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: same-origin
+Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Cache-Control: no-store
+Vary: Cookie
+Set-Cookie: session=eyJjc3JmX3Rva2VuIjoiYmY2MzhhOTgyN2ZjZWY1MGQzNDc1ZjI1ODcwNzBlM2MzZTVmODNhMiJ9.axWZuQ.5-oKC8dK2piiqsVO3j8-8JVoBA8; Secure; HttpOnly; Path=/; SameSite=Lax
+
+--- TLS 1.3 only
+TLS1.3 HTTP 200
+--- TLS 1.1 refused
+TLS1.1 HTTP 000
+--- CSRF: tokenless POST /login
+HTTP 400
+--- containers
+NAME           STATUS                       PORTS
+recall-app-1   Up About an hour (healthy)   8000/tcp
+recall-db-1    Up About an hour (healthy)   5432/tcp
+recall-web-1   Up About an hour             0.0.0.0:8443->443/tcp, [::]:8443->443/tcp
+NAME                           STATUS             PORTS
+recall-headscale-caddy-1       Up About an hour   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp
+recall-headscale-headscale-1   Up About an hour   
+--- tailscale
+100.64.0.2  recall    philo  windows  -        
+100.64.0.1  device-3  philo  iOS      offline  
+--- firewall rules
+
+DisplayName                  Enabled Direction Action
+-----------                  ------- --------- ------
+Recall Headscale HTTP (80)      True   Inbound  Allow
+Recall Headscale HTTPS (443)    True   Inbound  Allow
+Recall App HTTPS (8443)         True   Inbound  Allow
+
+
+--- listening ports
+
+LocalAddress LocalPort
+------------ ---------
+::1               8443
+::                8443
+::1                443
+::                 443
+::1                 80
+::                  80
+
+
