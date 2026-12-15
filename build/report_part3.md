@@ -59,12 +59,12 @@ Residual scores are post-control, not target-state. The distribution is:
 
 | Severity | Inherent | Residual | Change |
 |---|---|---|---|
-| Critical (17–25) | 5 | 0 | −5 |
-| High (10–16) | 9 | 5 | −4 |
-| Medium (5–9) | 7 | 14 | +7 |
-| Low (1–4) | 1 | 3 | +2 |
+| Critical (17–25) | 4 | 0 | −4 |
+| High (10–16) | 17 | 10 | −7 |
+| Medium (5–9) | 1 | 11 | +10 |
+| Low (1–4) | 0 | 1 | +1 |
 
-The shift from Critical to Medium is the intended effect of the code controls. The five residual High risks are R-06 (malware in a valid upload), R-09 (unencrypted data at rest), R-10 (no offsite immutable backup), R-13 (control-plane concentration) and R-19 (single-host availability); R-21 (insider grade alteration) sits at 12 and is also above the ≤ 9 target. None of them is a cryptographic failure. Four are infrastructure or process gaps that money and configuration can close; one (R-06) needs an antivirus sidecar.
+The shift from Critical to Medium is the intended effect of the code controls. The ten residual High risks are R-06 (malware in a valid upload), R-09 (unencrypted data at rest), R-10 (no offsite immutable backup), R-13 (control-plane concentration), R-14 (compromised enrolled endpoint), R-16 (denial of service), R-19 (single-host availability), R-20 (GDPR/FERPA workflow gaps), R-21 (insider grade alteration) and R-22 (physical theft of the host). None of them is a cryptographic failure. Most are infrastructure or process gaps that money and configuration can close; R-06 needs an antivirus sidecar and R-21 needs a grade workflow.
 
 The residual risk statement for the prototype is: *the confidentiality and integrity of grades against external attackers is acceptable for a coursework demonstration; the availability of the service and the integrity of grades against an authorised insider are not acceptable for a production university deployment, and the roadmap addresses them before any real student data is processed.*
 

@@ -42,7 +42,7 @@ This report and the accompanying implementation are my own work. Third-party lib
 
 Simpsons University is migrating from a capacity-constrained on-premises data centre to a hybrid Electronic Learning Management System while holding student and faculty records that are subject to GDPR, FERPA and institutional academic regulations. This report evaluates that migration as the Chief Information Security Officer and documents a working secure implementation, **Recall**, that was built to test the proposed controls rather than to describe them only on paper.
 
-The risk assessment follows NIST SP 800-30 threat identification with STRIDE applied per architecture element, scored on a 5×5 likelihood-impact matrix. Twenty-two risks span the on-premises infrastructure, the cloud boundary, the web application, identity, operations and compliance. Before controls, eleven are Critical or High; after the controls actually deployed, none remains Critical, five remain High, and the rest are Medium or Low. The most important residual risks are not cryptographic: they are the concentration of trust in a single internet-facing Headscale control plane (R-13), the availability of a single Windows workstation and home ISP (R-19), the absence of offsite immutable backups (R-10), and the absence of a grade approval workflow that enforces separation of duties (R-21).
+The risk assessment follows NIST SP 800-30 threat identification with STRIDE applied per architecture element, scored on a 5×5 likelihood-impact matrix. Twenty-two risks span the on-premises infrastructure, the cloud boundary, the web application, identity, operations and compliance. Before controls, four are Critical and seventeen are High; after the controls actually deployed, none remains Critical, ten remain High, eleven are Medium and one is Low. The most important residual risks are not cryptographic: they are the concentration of trust in a single internet-facing Headscale control plane (R-13), the availability of a single Windows workstation and home ISP (R-19), the absence of offsite immutable backups (R-10), the absence of a grade approval workflow that enforces separation of duties (R-21), and the unencrypted state of the database volume (R-09).
 
 The mitigation plan is cost-aware. It keeps all personal data and grades on premises, terminates TLS 1.3 at Nginx, hashes credentials with Argon2id (64 MiB, three iterations), mandates RFC 6238 TOTP MFA for every account, enforces server-side course-scoped authorisation, applies a strict Content-Security-Policy and HSTS, caps uploads at 10 MiB with magic-byte validation, and writes an append-only audit trail protected by database triggers and a least-privilege application role. Remote access is deliberately *not* a public web endpoint: the application has no internet ingress, and staff and students reach it only through a self-hosted Headscale/WireGuard tailnet whose deny-by-default ACL permits a single port. External scanning confirms that 8443, 5432 and 8000 are closed to the internet while only the control plane on 80/443 is reachable.
 
@@ -135,7 +135,7 @@ Likelihood and impact use a five-point scale:
 | 4 | Likely — internet-wide scanning or a known weakness | Major — student PII or grades exposed, regulatory notification |
 | 5 | Almost certain — no control or trivially exploitable | Severe — irreversible academic harm, multiple records, reputational loss |
 
-Severity bands: 1–4 Low, 5–9 Medium, 10–16 High, 17–25 Critical. Each risk records an **inherent** score (before controls), a **residual** score (after the controls actually deployed, not the target state), an owner, a treatment type and a regulatory mapping. Residual scoring is deliberately conservative: where a control is partial, the residual likelihood stays at 3 rather than dropping to 1. A risk target of ≤ 9 (Medium or lower) is used for acceptance; five risks remain above target and are carried in the roadmap.
+Severity bands: 1–4 Low, 5–9 Medium, 10–16 High, 17–25 Critical. Each risk records an **inherent** score (before controls), a **residual** score (after the controls actually deployed, not the target state), an owner, a treatment type and a regulatory mapping. Residual scoring is deliberately conservative: where a control is partial, the residual likelihood stays at 3 rather than dropping to 1. A risk target of ≤ 9 (Medium or lower) is used for acceptance; ten risks remain above target and are carried in the roadmap.
 
 ### 2.2 Threat and vulnerability identification
 
@@ -480,12 +480,12 @@ Residual scores are post-control, not target-state. The distribution is:
 
 | Severity | Inherent | Residual | Change |
 |---|---|---|---|
-| Critical (17–25) | 5 | 0 | −5 |
-| High (10–16) | 9 | 5 | −4 |
-| Medium (5–9) | 7 | 14 | +7 |
-| Low (1–4) | 1 | 3 | +2 |
+| Critical (17–25) | 4 | 0 | −4 |
+| High (10–16) | 17 | 10 | −7 |
+| Medium (5–9) | 1 | 11 | +10 |
+| Low (1–4) | 0 | 1 | +1 |
 
-The shift from Critical to Medium is the intended effect of the code controls. The five residual High risks are R-06 (malware in a valid upload), R-09 (unencrypted data at rest), R-10 (no offsite immutable backup), R-13 (control-plane concentration) and R-19 (single-host availability); R-21 (insider grade alteration) sits at 12 and is also above the ≤ 9 target. None of them is a cryptographic failure. Four are infrastructure or process gaps that money and configuration can close; one (R-06) needs an antivirus sidecar.
+The shift from Critical to Medium is the intended effect of the code controls. The ten residual High risks are R-06 (malware in a valid upload), R-09 (unencrypted data at rest), R-10 (no offsite immutable backup), R-13 (control-plane concentration), R-14 (compromised enrolled endpoint), R-16 (denial of service), R-19 (single-host availability), R-20 (GDPR/FERPA workflow gaps), R-21 (insider grade alteration) and R-22 (physical theft of the host). None of them is a cryptographic failure. Most are infrastructure or process gaps that money and configuration can close; R-06 needs an antivirus sidecar and R-21 needs a grade workflow.
 
 The residual risk statement for the prototype is: *the confidentiality and integrity of grades against external attackers is acceptable for a coursework demonstration; the availability of the service and the integrity of grades against an authorised insider are not acceptable for a production university deployment, and the roadmap addresses them before any real student data is processed.*
 

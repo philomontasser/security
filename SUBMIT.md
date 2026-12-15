@@ -11,6 +11,13 @@ cover and in the README.
 | `docs/KH6000CMD_Presentation_Recall.pptx` | 12-slide defence deck with speaker notes |
 | `Recall_KH6000CMD_Code.zip` | Source, schema, deployment and raw evidence |
 
+## Discussion preparation (not for Moodle)
+
+`docs/KH6000CMD_Discussion_Briefing.pdf` is a 48-page study guide: plain-English
+architecture, every control, the ten residual risks, model answers to 44 likely
+questions, a demo script and a last-minute cheat sheet. The editable DOCX and
+Markdown source are alongside it.
+
 ## Before uploading
 
 1. Open the PDF and check the cover, the five figures and Appendix B (RTM).

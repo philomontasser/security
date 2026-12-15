@@ -141,8 +141,8 @@ s = slide("Risk: 22 assessed, no Critical residual", "03 · Risk assessment")
 s.shapes.add_picture(str(FIGS / "fig5_heatmap.png"), Inches(0.55), Inches(1.55), height=Inches(5.25))
 bullets(s, Inches(6.9), Inches(1.7), Inches(5.9), Inches(4.9), [
     ("NIST SP 800-30 + STRIDE", "per architecture element, 5×5 likelihood × impact."),
-    ("Inherent: 5 Critical, 9 High", "credential compromise 25, IDOR 20, public exposure 15."),
-    ("Residual: 0 Critical, 5 High", "malware upload, data at rest, backups, control plane, single host."),
+    ("Inherent: 4 Critical, 17 High", "credential compromise 25, IDOR 20, public exposure 15."),
+    ("Residual: 0 Critical, 10 High", "infrastructure, backups, endpoints, DoS, compliance and insider grades."),
     ("Honest acceptance", "insider grade change (R-21) stays High until the approval workflow exists."),
 ], 15)
 notes(s, "The marker will ask why residual High risks remain. Answer: they are infrastructure and process gaps, not code gaps, and each has an owner, a cost and a phase.")
